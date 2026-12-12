@@ -10,6 +10,7 @@ Singleton {
     property var courses: []
     property var students: []
     property var config: ({})
+    property var schedule: []
     property string activeTab: "bpmim"
     property string query: ""
     property var selectedQuestion: null
@@ -130,6 +131,7 @@ Singleton {
                 try {
                     const data = JSON.parse(this.text);
                     root.questions = Array.isArray(data.questions) ? data.questions : [];
+                    root.schedule = Array.isArray(data.schedule) ? data.schedule : [];
                     if (data.evmim) {
                         root.courses = Array.isArray(data.evmim.courses) ? data.evmim.courses : [];
                         root.students = Array.isArray(data.evmim.students) ? data.evmim.students : [];
@@ -140,6 +142,35 @@ Singleton {
                 }
             }
         }
+    }
+
+
+    function saveScheduleList(list) {
+        const payload = JSON.stringify({ blocks: list }, null, 2).replace(/'/g, "'\''");
+        const cmd = "mkdir -p ~/.local/share/mim-hub && printf '%s\n' '" + payload + "' > ~/.local/share/mim-hub/horario.json";
+        Quickshell.execDetached(["sh", "-c", cmd]);
+        root.schedule = list;
+        Qt.callLater(() => root.refresh());
+    }
+
+    function addScheduleBlock(day, start, end, course, subject, room) {
+        const list = root.schedule.slice();
+        list.push({
+            id: "blk_" + Date.now(),
+            day: Number(day),
+            start: start.trim(),
+            end: end.trim(),
+            course: course.trim(),
+            subject: subject.trim(),
+            room: room.trim()
+        });
+        list.sort((a, b) => (a.day - b.day) || a.start.localeCompare(b.start));
+        saveScheduleList(list);
+    }
+
+    function removeScheduleBlock(id) {
+        const list = root.schedule.filter(item => item.id !== id);
+        saveScheduleList(list);
     }
 
     Component.onCompleted: refresh()

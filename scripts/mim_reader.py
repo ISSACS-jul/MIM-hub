@@ -469,8 +469,37 @@ def load_evmim():
     except Exception:
         return {"courses": [], "students": [], "config": {}}
 
+
+SCHEDULE_JSON = os.path.expanduser("~/.local/share/mim-hub/horario.json")
+
+def load_schedule():
+    if not os.path.exists(SCHEDULE_JSON):
+        return []
+    try:
+        with open(SCHEDULE_JSON, encoding="utf-8") as f:
+            data = json.load(f)
+        blocks = data if isinstance(data, list) else data.get("blocks", [])
+        clean = []
+        for idx, b in enumerate(blocks):
+            if not isinstance(b, dict):
+                continue
+            clean.append({
+                "id": str(b.get("id") or f"blk_{idx}"),
+                "day": int(b.get("day", 1)),
+                "start": str(b.get("start", "07:00")),
+                "end": str(b.get("end", "08:00")),
+                "course": str(b.get("course", "")),
+                "subject": str(b.get("subject", "")),
+                "room": str(b.get("room", ""))
+            })
+        clean.sort(key=lambda x: (x["day"], x["start"]))
+        return clean
+    except Exception:
+        return []
+
 if __name__ == "__main__":
     print(json.dumps({
         "questions": load_bpmim(),
-        "evmim": load_evmim()
+        "evmim": load_evmim(),
+        "schedule": load_schedule()
     }, ensure_ascii=False))

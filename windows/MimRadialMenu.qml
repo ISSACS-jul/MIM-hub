@@ -44,7 +44,7 @@ Scope {
         }
     ]
 
-    // Paleta de superficies más luminosas basadas en WalColors
+    // Paleta de superficies luminosas basadas en WalColors
     readonly property color surfaceBase: Qt.lighter(WalColors.color0, 1.55)
     readonly property color surfaceRaised: Qt.lighter(WalColors.color0, 1.85)
     readonly property color surfaceItem: WalColors.withAlpha(Theme.text, 0.09)
@@ -196,12 +196,19 @@ Scope {
         MimProvider.showAnswer = false;
         MimProvider.showDefinitivas = false;
         MimProvider.panelOpen = true;
+        coursesView.expandedCatId = "";
         activeView = p.view;
-        Qt.callLater(() => searchInput.forceActiveFocus());
+        if (p.view === "courses") {
+            coursesView.triggerBarAnimation();
+        } else {
+            Qt.callLater(() => searchInput.forceActiveFocus());
+        }
     }
 
     function backToFan() {
         activeView = "";
+        coursesView.chartReveal = 0.0;
+        coursesView.expandedCatId = "";
         MimProvider.panelOpen = false;
         MimProvider.selectedQuestion = null;
         MimProvider.selectedStudent = null;
@@ -215,6 +222,8 @@ Scope {
         activeView = "";
         pinned = false;
         hoveredPetal = -1;
+        coursesView.chartReveal = 0.0;
+        coursesView.expandedCatId = "";
         MimProvider.panelOpen = false;
         MimProvider.selectedQuestion = null;
         MimProvider.selectedStudent = null;
@@ -241,7 +250,7 @@ Scope {
     }
 
     // -------------------------------------------------------------------------
-    // 1. SENSOR EN LA ESQUINA (CUADRADO RECTO)
+    // 1. SENSOR EN LA ESQUINA (100% INVISIBLE)
     // -------------------------------------------------------------------------
     PanelWindow {
         id: sensorWin
@@ -259,23 +268,6 @@ Scope {
             bottom: root.isBottom
             left: !root.isRight
             right: root.isRight
-        }
-
-        Rectangle {
-            width: sensorMouse.containsMouse ? 14 : 8
-            height: width
-            radius: 0
-            x: root.isRight ? parent.width - width : 0
-            y: root.isBottom ? parent.height - height : 0
-            color: Theme.accent
-            opacity: sensorMouse.containsMouse ? 0.95 : 0.35
-
-            Behavior on width {
-                NumberAnimation { duration: 200; easing.type: Easing.OutBack }
-            }
-            Behavior on opacity {
-                NumberAnimation { duration: 180 }
-            }
         }
 
         MouseArea {
@@ -302,7 +294,7 @@ Scope {
         screen: root.screen
         visible: root.fanProgress > 0.005 || root.cardProgress > 0.005
         implicitWidth: 500
-        implicitHeight: 620
+        implicitHeight: 640
         color: "transparent"
         exclusiveZone: -1
         WlrLayershell.layer: WlrLayer.Overlay
@@ -316,7 +308,7 @@ Scope {
         }
 
         // =====================================================================
-        // A. ABANICO RADIAL CON FÍSICA POR PÉTALO Y FONDOS MÁS LUMINOSOS
+        // A. ABANICO RADIAL CON FÍSICA POR PÉTALO
         // =====================================================================
         Item {
             id: fanContainer
@@ -358,7 +350,6 @@ Scope {
                     const rInBase = root.innerRadius * p;
                     const rOutBase = root.outerRadius * p;
 
-                    // Sombra ambiental suave
                     ctx.save();
                     ctx.beginPath();
                     ctx.moveTo(cx, cy);
@@ -371,7 +362,6 @@ Scope {
                     const baseBg = root.surfaceBase;
                     const raisedBg = root.surfaceRaised;
 
-                    // Dibujar cada pétalo con fondo claro y realce suave
                     for (let i = 0; i < count; i++) {
                         const petal = root.petals[i];
                         const h = root.petalHoverLevels[i] || 0;
@@ -406,7 +396,6 @@ Scope {
                         ctx.restore();
                     }
 
-                    // Núcleo central más claro en la esquina
                     ctx.save();
                     ctx.beginPath();
                     ctx.moveTo(cx, cy);
@@ -446,7 +435,7 @@ Scope {
                 }
             }
 
-            // Etiquetas e iconos posicionados polarmente (sin desaparecer en hover)
+            // Etiquetas e iconos posicionados polarmente
             Repeater {
                 model: root.petals
 
@@ -507,7 +496,6 @@ Scope {
                 }
             }
 
-            // Detección polar continua de puntero y clic
             HoverHandler {
                 id: fanHover
 
@@ -558,13 +546,13 @@ Scope {
         }
 
         // =====================================================================
-        // B. PANEL EXPANDIDO DE ESQUINAS RECTAS Y FONDO MÁS LUMINOSO
+        // B. PANEL EXPANDIDO DE ESQUINAS RECTAS Y FONDO LUMINOSO
         // =====================================================================
         Rectangle {
             id: detailCard
 
-            readonly property real cardW: 460
-            readonly property real targetCardH: Math.min(585, Math.max(270, cardCol.implicitHeight + 28))
+            readonly property real cardW: 468
+            readonly property real targetCardH: Math.min(605, Math.max(270, cardCol.implicitHeight + 28))
 
             width: cardW
             height: targetCardH
@@ -796,14 +784,14 @@ Scope {
                 }
 
                 // =============================================================
-                // CONTENEDOR BPMIM CON DESLIZAMIENTO CRUZADO LISTA <-> DETALLE
+                // CONTENEDOR BPMIM (CON FÓRMULAS FORMATEADAS E IMÁGENES)
                 // =============================================================
                 Item {
                     visible: root.activeView === "bpmim"
                     width: parent.width
                     height: {
-                        const hList = Math.min(430, Math.max(140, qListCol.implicitHeight));
-                        const hDet = Math.min(465, Math.max(210, qDetCol.implicitHeight));
+                        const hList = Math.min(440, Math.max(140, qListCol.implicitHeight));
+                        const hDet = Math.min(485, Math.max(210, qDetCol.implicitHeight));
                         return hList * (1 - root.qDetailProgress) + hDet * root.qDetailProgress;
                     }
                     clip: true
@@ -867,7 +855,15 @@ Scope {
                                                 font.family: Theme.fontUi
                                                 font.pixelSize: Theme.sizeSmall
                                                 elide: Text.ElideRight
-                                                width: Math.max(40, parent.width - 175)
+                                                width: Math.max(40, parent.width - 195)
+                                            }
+
+                                            Text {
+                                                visible: (modelData.image || "") !== ""
+                                                text: "\u{F02E9}"
+                                                color: Theme.accent
+                                                font.family: Theme.font
+                                                font.pixelSize: Theme.sizeSmall
                                             }
 
                                             Text {
@@ -1028,17 +1024,18 @@ Scope {
 
                             Rectangle {
                                 width: parent.width
-                                height: pBodyTxt.implicitHeight + 20 + (qDetImg.visible ? qDetImg.height + 8 : 0)
+                                height: promptCol.implicitHeight + 20
                                 radius: 0
                                 color: root.surfaceItem
                                 border.width: 1
                                 border.color: WalColors.withAlpha(Theme.text, 0.1)
 
                                 Column {
+                                    id: promptCol
                                     x: 12
                                     y: 10
                                     width: parent.width - 24
-                                    spacing: 8
+                                    spacing: 10
 
                                     Text {
                                         id: pBodyTxt
@@ -1047,16 +1044,30 @@ Scope {
                                         color: Theme.text
                                         font.family: Theme.fontUi
                                         font.pixelSize: Theme.sizeBody + 1
+                                        lineHeight: 1.25
                                         wrapMode: Text.WordWrap
                                     }
 
-                                    Image {
-                                        id: qDetImg
+                                    Rectangle {
                                         visible: (qDetCol.q.image || "") !== ""
-                                        source: qDetCol.q.image || ""
                                         width: parent.width
-                                        height: visible ? 140 : 0
-                                        fillMode: Image.PreserveAspectFit
+                                        height: qDetImg.height + 8
+                                        radius: 0
+                                        color: WalColors.withAlpha(Theme.text, 0.05)
+                                        border.width: 1
+                                        border.color: WalColors.withAlpha(Theme.text, 0.1)
+
+                                        Image {
+                                            id: qDetImg
+                                            x: 4
+                                            y: 4
+                                            width: parent.width - 8
+                                            height: visible ? (paintedHeight > 0 ? Math.min(220, Math.max(90, paintedHeight)) : 150) : 0
+                                            source: qDetCol.q.image || ""
+                                            fillMode: Image.PreserveAspectFit
+                                            asynchronous: true
+                                            smooth: true
+                                        }
                                     }
                                 }
                             }
@@ -1103,6 +1114,7 @@ Scope {
                                                 color: Theme.text
                                                 font.family: Theme.fontUi
                                                 font.pixelSize: Theme.sizeBody
+                                                lineHeight: 1.2
                                                 wrapMode: Text.WordWrap
                                             }
                                         }
@@ -1131,6 +1143,7 @@ Scope {
                                     color: Theme.text
                                     font.family: Theme.fontUi
                                     font.pixelSize: Theme.sizeSmall
+                                    lineHeight: 1.2
                                     wrapMode: Text.WordWrap
                                 }
                             }
@@ -1139,13 +1152,13 @@ Scope {
                 }
 
                 // =============================================================
-                // CONTENEDOR ESTUDIANTES CON DESLIZAMIENTO CRUZADO LISTA <-> FICHA
+                // CONTENEDOR ESTUDIANTES (PROMEDIOS POR PERIODO + ANUAL)
                 // =============================================================
                 Item {
                     visible: root.activeView === "students"
                     width: parent.width
                     height: {
-                        const hList = Math.min(430, Math.max(140, stListCol.implicitHeight));
+                        const hList = Math.min(440, Math.max(140, stListCol.implicitHeight));
                         const hDet = stDetCol.implicitHeight;
                         return hList * (1 - root.sDetailProgress) + hDet * root.sDetailProgress;
                     }
@@ -1444,9 +1457,10 @@ Scope {
                             }
                         }
 
+                        // Definitivas por cada periodo (P1..Pn) + Anual
                         Rectangle {
                             width: parent.width
-                            height: defC.implicitHeight + 18
+                            height: defC.implicitHeight + 20
                             radius: 0
                             color: root.definitivasProgress > 0.3
                                    ? WalColors.withAlpha(Theme.accent, 0.2 * root.definitivasProgress)
@@ -1457,60 +1471,96 @@ Scope {
                             Column {
                                 id: defC
                                 x: 12
-                                y: 9
+                                y: 10
                                 width: parent.width - 24
-                                spacing: 8
+                                spacing: 9
+
+                                Text {
+                                    text: "DEFINITIVAS POR PERIODO Y ANUAL"
+                                    color: Theme.textDim
+                                    font.family: Theme.fontUi
+                                    font.pixelSize: Theme.sizeSmall - 1
+                                    font.bold: true
+                                    font.letterSpacing: 0.5
+                                }
 
                                 Row {
                                     width: parent.width
-                                    Text {
-                                        width: parent.width - 96
-                                        text: "DEFINITIVAS POR PERIODO Y ANUAL"
-                                        color: Theme.textDim
-                                        font.family: Theme.fontUi
-                                        font.pixelSize: Theme.sizeSmall - 1
-                                        font.bold: true
-                                        font.letterSpacing: 0.5
-                                    }
-                                    Text {
-                                        width: 96
-                                        horizontalAlignment: Text.AlignRight
-                                        text: root.definitivasProgress > 0.45
-                                              ? ("Anual: " + (stDetCol.st.promedioAnual !== null ? stDetCol.st.promedioAnual.toFixed(1) : "—"))
-                                              : "Anual: •••"
-                                        color: root.definitivasProgress > 0.45 ? Theme.accent : Theme.textDim
-                                        font.family: Theme.fontUi
-                                        font.pixelSize: Theme.sizeBody
-                                        font.bold: true
-                                        scale: 0.94 + 0.06 * Math.abs(root.definitivasProgress * 2 - 1)
-                                    }
-                                }
+                                    spacing: 6
 
-                                Flow {
-                                    width: parent.width
-                                    spacing: 8
-
+                                    // Celdas por periodo (P1, P2, P3, P4...)
                                     Repeater {
                                         model: (stDetCol.st.periodos) || []
 
                                         delegate: Rectangle {
                                             required property var modelData
-                                            width: pt.implicitWidth + 16
-                                            height: 26
+                                            readonly property int countP: ((stDetCol.st.periodos) || []).length
+                                            width: Math.max(54, (defC.width - 104 - Math.max(0, countP - 1) * 6) / Math.max(1, countP))
+                                            height: 44
                                             radius: 0
-                                            color: WalColors.withAlpha(Theme.text, 0.1)
-                                            scale: 0.95 + 0.05 * Math.abs(root.definitivasProgress * 2 - 1)
+                                            color: WalColors.withAlpha(Theme.text, 0.08)
+                                            border.width: 1
+                                            border.color: WalColors.withAlpha(Theme.text, 0.1)
+
+                                            Column {
+                                                anchors.centerIn: parent
+                                                spacing: 2
+
+                                                Text {
+                                                    anchors.horizontalCenter: parent.horizontalCenter
+                                                    text: "P" + modelData.periodo
+                                                    color: Theme.textDim
+                                                    font.family: Theme.fontUi
+                                                    font.pixelSize: Theme.sizeSmall - 1
+                                                    font.bold: true
+                                                }
+
+                                                Text {
+                                                    anchors.horizontalCenter: parent.horizontalCenter
+                                                    text: root.definitivasProgress > 0.45
+                                                          ? (modelData.promedio !== null ? modelData.promedio.toFixed(1) : "—")
+                                                          : "•••"
+                                                    color: root.definitivasProgress > 0.45 ? Theme.text : Theme.textDim
+                                                    font.family: Theme.fontUi
+                                                    font.pixelSize: Theme.sizeBody
+                                                    font.bold: true
+                                                }
+                                            }
+                                        }
+                                    }
+
+                                    // Celda destacada para Promedio Anual
+                                    Rectangle {
+                                        width: 98
+                                        height: 44
+                                        radius: 0
+                                        color: root.definitivasProgress > 0.45
+                                               ? WalColors.withAlpha(Theme.accent, 0.28)
+                                               : WalColors.withAlpha(Theme.text, 0.1)
+                                        border.width: 1
+                                        border.color: root.definitivasProgress > 0.45 ? Theme.accent : WalColors.withAlpha(Theme.text, 0.14)
+
+                                        Column {
+                                            anchors.centerIn: parent
+                                            spacing: 2
 
                                             Text {
-                                                id: pt
-                                                anchors.centerIn: parent
-                                                text: "P" + modelData.periodo + ": "
-                                                      + (root.definitivasProgress > 0.45
-                                                         ? (modelData.promedio !== null ? modelData.promedio.toFixed(1) : "—")
-                                                         : "•••")
-                                                color: root.definitivasProgress > 0.45 ? Theme.text : Theme.textDim
+                                                anchors.horizontalCenter: parent.horizontalCenter
+                                                text: "ANUAL"
+                                                color: Theme.accent
                                                 font.family: Theme.fontUi
-                                                font.pixelSize: Theme.sizeSmall
+                                                font.pixelSize: Theme.sizeSmall - 1
+                                                font.bold: true
+                                            }
+
+                                            Text {
+                                                anchors.horizontalCenter: parent.horizontalCenter
+                                                text: root.definitivasProgress > 0.45
+                                                      ? (stDetCol.st.promedioAnual !== null ? stDetCol.st.promedioAnual.toFixed(1) : "—")
+                                                      : "•••"
+                                                color: root.definitivasProgress > 0.45 ? Theme.accent : Theme.textDim
+                                                font.family: Theme.fontUi
+                                                font.pixelSize: Theme.sizeBody + 1
                                                 font.bold: true
                                             }
                                         }
@@ -1522,11 +1572,45 @@ Scope {
                 }
 
                 // =============================================================
-                // VISTA 3: GRÁFICAS DE CURSOS
+                // VISTA 3: GRÁFICAS DE CURSOS (BARRAS ANIMADAS + ACTIVIDADES)
                 // =============================================================
                 Column {
+                    id: coursesView
                     visible: root.activeView === "courses"
                     readonly property var activeCourse: MimProvider.selectedCourse || (MimProvider.courses.length > 0 ? MimProvider.courses[0] : ({}))
+                    property real chartReveal: 0.0
+                    property string expandedCatId: ""
+
+                    readonly property real scaleMax: {
+                        const cfgMax = Number(MimProvider.config.notaMaxima || MimProvider.config.maxNota || 0);
+                        if (cfgMax > 0) return cfgMax;
+                        const cats = activeCourse.categorias || [];
+                        let top = 0;
+                        for (let i = 0; i < cats.length; i++) {
+                            if ((cats[i].promedio || 0) > top) top = cats[i].promedio;
+                        }
+                        if (top <= 5.0) return 5.0;
+                        if (top <= 10.0) return 10.0;
+                        return 50.0;
+                    }
+
+                    function triggerBarAnimation() {
+                        barAnim.stop();
+                        chartReveal = 0.0;
+                        barAnim.start();
+                    }
+
+                    NumberAnimation {
+                        id: barAnim
+                        target: coursesView
+                        property: "chartReveal"
+                        from: 0.0
+                        to: 1.0
+                        duration: 520
+                        easing.type: Easing.BezierSpline
+                        easing.bezierCurve: [0.22, 1.0, 0.36, 1.0, 1.0, 1.0]
+                    }
+
                     width: parent.width
                     spacing: 10
 
@@ -1539,7 +1623,7 @@ Scope {
 
                             delegate: Rectangle {
                                 required property var modelData
-                                readonly property bool selected: (parent.parent.activeCourse.id || "") === modelData.id
+                                readonly property bool selected: (coursesView.activeCourse.id || "") === modelData.id
                                 width: ccTxt.implicitWidth + 20
                                 height: 32
                                 radius: 0
@@ -1569,84 +1653,215 @@ Scope {
                                     anchors.fill: parent
                                     hoverEnabled: true
                                     cursorShape: Qt.PointingHandCursor
-                                    onClicked: MimProvider.selectedCourse = modelData
+                                    onClicked: {
+                                        MimProvider.selectedCourse = modelData;
+                                        coursesView.expandedCatId = "";
+                                        coursesView.triggerBarAnimation();
+                                    }
                                 }
                             }
                         }
                     }
 
-                    Rectangle {
+                    Flickable {
                         width: parent.width
-                        height: bGraphCol.implicitHeight + 22
-                        radius: 0
-                        color: root.surfaceItem
-                        border.width: 1
-                        border.color: WalColors.withAlpha(Theme.text, 0.1)
+                        height: Math.min(435, Math.max(130, bGraphBox.height))
+                        contentHeight: bGraphBox.height
+                        clip: true
+                        boundsBehavior: Flickable.StopAtBounds
 
-                        Column {
-                            id: bGraphCol
-                            x: 12
-                            y: 11
-                            width: parent.width - 24
-                            spacing: 11
+                        Rectangle {
+                            id: bGraphBox
+                            width: parent.width
+                            height: bGraphCol.implicitHeight + 22
+                            radius: 0
+                            color: root.surfaceItem
+                            border.width: 1
+                            border.color: WalColors.withAlpha(Theme.text, 0.1)
 
-                            Text {
-                                text: "DESEMPEÑO POR CATEGORÍA · " + (parent.parent.activeCourse.nombre || "")
-                                color: Theme.textDim
-                                font.family: Theme.fontUi
-                                font.pixelSize: Theme.sizeSmall - 1
-                                font.bold: true
-                                font.letterSpacing: 0.5
-                            }
+                            Column {
+                                id: bGraphCol
+                                x: 12
+                                y: 11
+                                width: parent.width - 24
+                                spacing: 10
 
-                            Repeater {
-                                model: (parent.parent.activeCourse.categorias) || []
-
-                                delegate: Column {
-                                    required property var modelData
-                                    readonly property real maxS: Math.max(50, MimProvider.config.maxNota || 50)
-                                    readonly property real ratio: Math.max(0, Math.min(1, (modelData.promedio || 0) / maxS))
-                                    width: bGraphCol.width
-                                    spacing: 5
-
-                                    Row {
-                                        width: parent.width
-                                        Text {
-                                            width: parent.width - 60
-                                            text: modelData.nombre + " (" + modelData.peso + "%)"
-                                            color: Theme.text
-                                            font.family: Theme.fontUi
-                                            font.pixelSize: Theme.sizeBody
-                                            elide: Text.ElideRight
-                                        }
-                                        Text {
-                                            width: 60
-                                            horizontalAlignment: Text.AlignRight
-                                            text: modelData.hasData ? modelData.promedio.toFixed(1) : "—"
-                                            color: Theme.accent
-                                            font.family: Theme.fontUi
-                                            font.pixelSize: Theme.sizeBody
-                                            font.bold: true
-                                        }
+                                Row {
+                                    width: parent.width
+                                    Text {
+                                        width: parent.width - 145
+                                        text: "DESEMPEÑO POR CATEGORÍA · " + (coursesView.activeCourse.nombre || "")
+                                        color: Theme.textDim
+                                        font.family: Theme.fontUi
+                                        font.pixelSize: Theme.sizeSmall - 1
+                                        font.bold: true
+                                        font.letterSpacing: 0.5
+                                        elide: Text.ElideRight
                                     }
+                                    Text {
+                                        width: 145
+                                        horizontalAlignment: Text.AlignRight
+                                        text: "Clic en barra = actividades"
+                                        color: Theme.textFaint
+                                        font.family: Theme.fontUi
+                                        font.pixelSize: Theme.sizeSmall - 2
+                                    }
+                                }
 
-                                    Rectangle {
-                                        width: parent.width
-                                        height: 10
+                                Text {
+                                    visible: (coursesView.activeCourse.categorias || []).length === 0
+                                    text: "Sin categorías o calificaciones registradas en este curso."
+                                    color: Theme.textDim
+                                    font.family: Theme.fontUi
+                                    font.pixelSize: Theme.sizeBody
+                                }
+
+                                Repeater {
+                                    model: coursesView.activeCourse.categorias || []
+
+                                    delegate: Rectangle {
+                                        id: catBarCard
+                                        required property var modelData
+                                        readonly property real maxS: coursesView.scaleMax
+                                        readonly property real ratio: Math.max(0, Math.min(1, (modelData.promedio || 0) / maxS))
+                                        readonly property bool isExpanded: coursesView.expandedCatId === modelData.id
+                                        readonly property var actList: modelData.actividades || []
+
+                                        width: bGraphCol.width
+                                        height: catBarInner.implicitHeight + 14
                                         radius: 0
-                                        color: WalColors.withAlpha(Theme.text, 0.12)
+                                        color: isExpanded
+                                               ? WalColors.withAlpha(modelData.color || Theme.accent, 0.14)
+                                               : (catBarMouse.containsMouse ? WalColors.withAlpha(Theme.text, 0.08) : WalColors.withAlpha(Theme.text, 0.04))
+                                        border.width: 1
+                                        border.color: isExpanded ? (modelData.color || Theme.accent) : WalColors.withAlpha(Theme.text, 0.08)
 
-                                        Rectangle {
-                                            width: parent.width * ratio
-                                            height: parent.height
-                                            radius: 0
-                                            color: modelData.color || Theme.accent
+                                        Behavior on color { ColorAnimation { duration: 160 } }
+                                        Behavior on height {
+                                            NumberAnimation {
+                                                duration: 240
+                                                easing.type: Easing.BezierSpline
+                                                easing.bezierCurve: [0.22, 1.0, 0.36, 1.0, 1.0, 1.0]
+                                            }
+                                        }
 
-                                            Behavior on width {
-                                                NumberAnimation {
-                                                    duration: 420
-                                                    easing.type: Easing.BezierSpline
-                                                    easing.bezierCurve: [0.22, 1.0, 0.36, 1.0, 1.0, 1.0]
+                                        MouseArea {
+                                            id: catBarMouse
+                                            anchors.fill: parent
+                                            hoverEnabled: true
+                                            cursorShape: Qt.PointingHandCursor
+                                            onClicked: {
+                                                coursesView.expandedCatId = catBarCard.isExpanded ? "" : modelData.id;
+                                            }
+                                        }
+
+                                        Column {
+                                            id: catBarInner
+                                            x: 10
+                                            y: 7
+                                            width: parent.width - 20
+                                            spacing: 6
+
+                                            Row {
+                                                width: parent.width
+                                                Text {
+                                                    width: parent.width - 80
+                                                    text: (catBarCard.isExpanded ? "▾ " : "▸ ") + modelData.nombre + " (" + modelData.peso + "%)"
+                                                    color: Theme.text
+                                                    font.family: Theme.fontUi
+                                                    font.pixelSize: Theme.sizeBody
+                                                    font.bold: catBarCard.isExpanded
+                                                    elide: Text.ElideRight
+                                                }
+                                                Text {
+                                                    width: 80
+                                                    horizontalAlignment: Text.AlignRight
+                                                    text: modelData.hasData
+                                                          ? (modelData.promedio * coursesView.chartReveal).toFixed(1)
+                                                          : "—"
+                                                    color: modelData.color || Theme.accent
+                                                    font.family: Theme.fontUi
+                                                    font.pixelSize: Theme.sizeBody
+                                                    font.bold: true
+                                                }
+                                            }
+
+                                            // Barra principal animada
+                                            Rectangle {
+                                                width: parent.width
+                                                height: 11
+                                                radius: 0
+                                                color: WalColors.withAlpha(Theme.text, 0.12)
+
+                                                Rectangle {
+                                                    width: parent.width * catBarCard.ratio * coursesView.chartReveal
+                                                    height: parent.height
+                                                    radius: 0
+                                                    color: modelData.color || Theme.accent
+                                                }
+                                            }
+
+                                            // Desglose por actividad al hacer clic en la barra
+                                            Column {
+                                                visible: catBarCard.isExpanded
+                                                width: parent.width
+                                                spacing: 6
+                                                topPadding: 4
+
+                                                Text {
+                                                    visible: catBarCard.actList.length === 0
+                                                    text: "No hay actividades registradas en esta categoría."
+                                                    color: Theme.textDim
+                                                    font.family: Theme.fontUi
+                                                    font.pixelSize: Theme.sizeSmall
+                                                }
+
+                                                Repeater {
+                                                    model: catBarCard.actList
+
+                                                    delegate: Column {
+                                                        required property var modelData
+                                                        readonly property real actRatio: modelData.promedio !== null
+                                                            ? Math.max(0, Math.min(1, modelData.promedio / catBarCard.maxS))
+                                                            : 0.0
+                                                        width: catBarInner.width
+                                                        spacing: 3
+
+                                                        Row {
+                                                            width: parent.width
+                                                            Text {
+                                                                width: parent.width - 70
+                                                                text: "P" + modelData.periodo + " · " + modelData.nombre
+                                                                color: Theme.textDim
+                                                                font.family: Theme.fontUi
+                                                                font.pixelSize: Theme.sizeSmall
+                                                                elide: Text.ElideRight
+                                                            }
+                                                            Text {
+                                                                width: 70
+                                                                horizontalAlignment: Text.AlignRight
+                                                                text: modelData.promedio !== null ? modelData.promedio.toFixed(1) : "—"
+                                                                color: Theme.text
+                                                                font.family: Theme.fontUi
+                                                                font.pixelSize: Theme.sizeSmall
+                                                                font.bold: true
+                                                            }
+                                                        }
+
+                                                        Rectangle {
+                                                            width: parent.width
+                                                            height: 6
+                                                            radius: 0
+                                                            color: WalColors.withAlpha(Theme.text, 0.1)
+
+                                                            Rectangle {
+                                                                width: parent.width * actRatio
+                                                                height: parent.height
+                                                                radius: 0
+                                                                color: Qt.lighter(catBarCard.modelData.color || Theme.accent, 1.2)
+                                                            }
+                                                        }
+                                                    }
                                                 }
                                             }
                                         }
